@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Checkout - Harsh Makhana</title>
+  <link rel="shortcut icon" href="{% static 'images/logo.png' %}" type="image/x-icon">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/header.css' %}">
+  <link rel="stylesheet" href="{% static 'css/footer.css' %}">
+  <style>
+    :root {
+        --primary-gold: #e6a017;
+        --dark-bg: #1e1b16;
+    }
+    .checkout-section {
+      background-color: #fcf8f1;
+      min-height: 80vh;
+    }
+    .checkout-card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      border: none;
+      padding: 30px;
+      margin-bottom: 30px;
+    }
+    .checkout-title {
+      font-weight: 700;
+      color: #1e1b16;
+      margin-bottom: 25px;
+      position: relative;
+      padding-bottom: 10px;
+    }
+    .checkout-title::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 50px;
+      height: 3px;
+      background: var(--primary-gold);
+    }
+    .form-label {
+      font-weight: 600;
+      color: #444;
+      font-size: 0.9rem;
+    }
+    .form-control, .form-select {
+      border-radius: 10px;
+      padding: 12px 15px;
+      border: 1px solid #eee;
+      background-color: #f9f9f9;
+    }
+    .form-control:focus, .form-select:focus {
+      box-shadow: 0 0 0 3px rgba(230, 160, 23, 0.1);
+      border-color: var(--primary-gold);
+      background-color: #fff;
+    }
+    .payment-option-card {
+      border: 1px solid #eee;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+    }
+    .payment-option-card:hover {
+      border-color: var(--primary-gold);
+      background-color: #fffaf0;
+    }
+    .payment-option-card input[type="radio"] {
+      display: none;
+    }
+    .payment-option-card.active {
+      border-color: var(--primary-gold);
+      background-color: #fffaf0;
+      box-shadow: 0 5px 15px rgba(230, 160, 23, 0.1);
+    }
+    .payment-option-card .icon {
+      width: 40px;
+      height: 40px;
+      background: #fdf5e6;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 15px;
+      color: var(--primary-gold);
+      font-size: 1.2rem;
+    }
+    .order-summary-box {
+      background: #1e1b16;
+      color: #fff;
+      border-radius: 20px;
+      padding: 30px;
+      position: sticky;
+      top: 100px;
+      margin-bottom: 50px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 15px;
+      color: #bbb;
+    }
+    .summary-row.total {
+      border-top: 1px solid #333;
+      padding-top: 15px;
+      margin-top: 15px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+    .btn-place-order {
+      background: var(--primary-gold);
+      color: #1e1b16;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-weight: 700;
+      width: 100%;
+      margin-top: 20px;
+      transition: all 0.3s ease;
+    }
+    .btn-place-order:hover {
+      background: #d49115;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(230, 160, 23, 0.3);
+    }
+    .address-toggle {
+      background: #fdf5e6;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 20px;
+      display: flex;
+    }
+    .toggle-btn {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .toggle-btn.active {
+      background: var(--primary-gold);
+      color: #1e1b16;
+    }
+    .payment-unavailable-alert {
+        z-index: 10000 !important;
+    }
+  </style>
+</head>
+<body>
+
+  {% include 'includes/header.html' %}
+
+  <section class="checkout-section py-5">
+    <div class="container">
+      <div class="row">
+        <div class="col-12 mb-4">
+          <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{% url 'cart' %}" class="text-gold">Cart</a></li>
+              <li class="breadcrumb-item active" aria-current="page">Checkout</li>
+            </ol>
+          </nav>
+          <h2 class="fw-bold">Complete Your Order</h2>
+        </div>
+      </div>
+
+      <form action="{% url 'checkout' %}" method="POST" id="mainCheckoutForm">
+        {% csrf_token %}
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <!-- Delivery Details Section -->
+            <div class="checkout-card">
+              <h4 class="checkout-title">Delivery Details</h4>
+              
+              {% if addresses %}
+              <div class="address-toggle mb-4">
+                <div class="toggle-btn active" id="useExistingBtn">Use Existing Address</div>
+                <div class="toggle-btn" id="useNewBtn">New Address</div>
+              </div>
+
+              <div id="existingAddressSection">
+                <div class="row g-3">
+                  {% for address in addresses %}
+                  <div class="col-md-6">
+                    <div class="payment-option-card {% if forloop.first %}active{% endif %} address-card" data-address-id="{{ address.id }}">
+                      <input type="radio" name="address_id" value="{{ address.id }}" {% if forloop.first %}checked{% endif %} class="address-radio">
+                      <div class="icon"><i class="fas fa-map-marker-alt"></i></div>
+                      <div class="details">
+                        <div class="fw-bold">{{ address.name }}</div>
+                        <div class="small text-muted">{{ address.full_name }}</div>
+                        <div class="small text-muted text-truncate" style="max-width: 200px;">{{ address.address_line1 }}</div>
+                      </div>
+                    </div>
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+              {% endif %}
+
+              <div id="newAddressSection" {% if addresses %}style="display: none;"{% endif %}>
+                <input type="hidden" name="is_new_address" id="isNewAddressInput" value="{% if not addresses %}true{% else %}false{% endif %}">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" name="full_name" class="form-control" placeholder="John Doe">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" name="phone" class="form-control" placeholder="10-digit number">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Address Line 1</label>
+                    <input type="text" name="address_line1" class="form-control" placeholder="House No, Street, Locality">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label">Address Line 2 (Optional)</label>
+                    <input type="text" name="address_line2" class="form-control" placeholder="Apartment, Suite, etc.">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">City</label>
+                    <input type="text" name="city" class="form-control" placeholder="City">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">State</label>
+                    <input type="text" name="state" class="form-control" placeholder="State">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label">Pincode</label>
+                    <input type="text" name="pincode" class="form-control" placeholder="6-digit PIN">
+                  </div>
+                  <div class="col-12 mt-3">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="save_to_address_book" id="saveToAddress" checked>
+                      <label class="form-check-label" for="saveToAddress">
+                        Save this address for future orders
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Payment Method Section -->
+            <div class="checkout-card">
+              <h4 class="checkout-title">Payment Method</h4>
+              <div class="row g-3">
+                <div class="col-12">
+                  <div class="payment-option-card active payment-card" data-method="cod">
+                    <input type="radio" name="payment_method" value="cod" checked>
+                    <div class="icon"><i class="fas fa-money-bill-wave"></i></div>
+                    <div class="details">
+                      <div class="fw-bold">Cash on Delivery</div>
+                      <div class="small text-muted">Pay when you receive your order</div>
+                    </div>
+                    <i class="fas fa-check-circle ms-auto text-gold"></i>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <div class="payment-option-card payment-card" data-method="card">
+                    <input type="radio" name="payment_method" value="card">
+                    <div class="icon"><i class="fab fa-cc-visa"></i></div>
+                    <div class="details">
+                      <div class="fw-bold">Credit / Debit Card</div>
+                      <div class="small text-muted">All major cards supported</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <div class="payment-option-card payment-card" data-method="upi">
+                    <input type="radio" name="payment_method" value="upi">
+                    <div class="icon"><i class="fas fa-mobile-alt"></i></div>
+                    <div class="details">
+                      <div class="fw-bold">UPI / Google Pay</div>
+                      <div class="small text-muted">Instant payment using UPI apps</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <div class="payment-option-card payment-card" data-method="netbanking">
+                    <input type="radio" name="payment_method" value="netbanking">
+                    <div class="icon"><i class="fas fa-university"></i></div>
+                    <div class="details">
+                      <div class="fw-bold">Net Banking</div>
+                      <div class="small text-muted">Secure payment from 50+ banks</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="order-summary-box">
+              <h4 class="mb-4">Order Summary</h4>
+              
+              <div class="items-preview mb-4">
+                {% for item in cart_items %}
+                <div class="d-flex align-items-center mb-3">
+                  <div class="position-relative me-3">
+                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" width="50" height="50" class="rounded object-fit-cover">
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-gold text-dark">
+                      {{ item.quantity }}
+                    </span>
+                  </div>
+                  <div class="flex-grow-1">
+                    <div class="small fw-bold text-white text-truncate" style="max-width: 150px;">{{ item.product.name }}</div>
+                    <div class="small text-muted">₹{{ item.total_price }}</div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+
+              <div class="summary-details">
+                <div class="summary-row">
+                  <span>Subtotal</span>
+                  <span>₹{{ subtotal }}</span>
+                </div>
+                <div class="summary-row">
+                  <span>Shipping</span>
+                  <span>{% if shipping_fee == 0 %}FREE{% else %}₹{{ shipping_fee }}{% endif %}</span>
+                </div>
+                <div class="summary-row">
+                  <span>GST (5%)</span>
+                  <span>₹{{ gst_amount }}</span>
+                </div>
+                <div class="summary-row total">
+                  <span>Total</span>
+                  <span>₹{{ total_amount }}</span>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-place-order" id="placeOrderBtn">
+                Place Order <i class="fas fa-lock ms-2"></i>
+              </button>
+              
+              <div class="text-center mt-3 small text-muted">
+                <i class="fas fa-shield-alt me-1"></i> Secure Encrypted Checkout
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  {% include 'includes/footer.html' %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'js/script.js' %}"></script>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Toggle Address
+      const useExistingBtn = document.getElementById('useExistingBtn');
+      const useNewBtn = document.getElementById('useNewBtn');
+      const existingSection = document.getElementById('existingAddressSection');
+      const newSection = document.getElementById('newAddressSection');
+      const isNewAddressInput = document.getElementById('isNewAddressInput');
+
+      if (useExistingBtn && useNewBtn) {
+        useExistingBtn.addEventListener('click', function() {
+          useExistingBtn.classList.add('active');
+          useNewBtn.classList.remove('active');
+          existingSection.style.display = 'block';
+          newSection.style.display = 'none';
+          isNewAddressInput.value = 'false';
+          
+          // Select first existing address radio
+          const firstRadio = existingSection.querySelector('input[type="radio"]');
+          if (firstRadio) firstRadio.checked = true;
+        });
+
+        useNewBtn.addEventListener('click', function() {
+          useNewBtn.classList.add('active');
+          useExistingBtn.classList.remove('active');
+          existingSection.style.display = 'none';
+          newSection.style.display = 'block';
+          isNewAddressInput.value = 'true';
+        });
+      }
+
+      // Address Selection Cards
+      const addressCards = document.querySelectorAll('.address-card');
+      addressCards.forEach(card => {
+        card.addEventListener('click', function() {
+          addressCards.forEach(c => c.classList.remove('active'));
+          this.classList.add('active');
+          const radio = this.querySelector('input[type="radio"]');
+          if (radio) radio.checked = true;
+        });
+      });
+
+      // Payment Selection Cards
+      const paymentCards = document.querySelectorAll('.payment-card');
+      paymentCards.forEach(card => {
+        card.addEventListener('click', function(e) {
+          const method = this.dataset.method;
+          
+          if (method !== 'cod') {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            // Show alert from right hand side
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'payment-unavailable-alert';
+            alertDiv.innerHTML = `
+              <div class="alert-content" style="display: flex; align-items: center;">
+                <i class="fas fa-info-circle me-2"></i>
+                <span>The payment method is not available yet.</span>
+                <button type="button" class="btn-close ms-3" style="filter: invert(1);" onclick="this.parentElement.parentElement.remove()"></button>
+              </div>
+            `;
+            
+            Object.assign(alertDiv.style, {
+              position: 'fixed',
+              top: '100px',
+              right: '-400px',
+              backgroundColor: '#1e1b16',
+              color: '#e6a017',
+              padding: '15px 25px',
+              borderRadius: '12px 0 0 12px',
+              boxShadow: '-5px 5px 15px rgba(0,0,0,0.3)',
+              borderLeft: '4px solid #e6a017',
+              zIndex: '10000',
+              transition: 'right 0.5s ease-out'
+            });
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+              alertDiv.style.right = '0';
+            }, 10);
+            
+            setTimeout(() => {
+              if (alertDiv.parentNode) {
+                alertDiv.style.right = '-400px';
+                setTimeout(() => {
+                  if (alertDiv.parentNode) alertDiv.remove();
+                }, 500);
+              }
+            }, 5000);
+            return false;
+          } else {
+            // Select COD
+            paymentCards.forEach(c => {
+              c.classList.remove('active');
+              const icon = c.querySelector('.fa-check-circle');
+              if (icon) icon.remove();
+            });
+            this.classList.add('active');
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
+            this.insertAdjacentHTML('beforeend', '<i class="fas fa-check-circle ms-auto text-gold"></i>');
+          }
+        });
+      });
+
+      // Form Validation
+      const checkoutForm = document.getElementById('mainCheckoutForm');
+      checkoutForm.addEventListener('submit', function(e) {
+        if (isNewAddressInput.value === 'true') {
+          const requiredFields = ['full_name', 'phone', 'address_line1', 'city', 'state', 'pincode'];
+          let isValid = true;
+          
+          requiredFields.forEach(fieldName => {
+            const field = this.querySelector(`[name="${fieldName}"]`);
+            if (!field.value.trim()) {
+              field.classList.add('is-invalid');
+              isValid = false;
+            } else {
+              field.classList.remove('is-invalid');
+            }
+          });
+
+          if (!isValid) {
+            e.preventDefault();
+            alert('Please fill in all required delivery details.');
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>
